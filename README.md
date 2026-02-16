@@ -1,10 +1,12 @@
-# PDF to Google Forms Converter
+# gformify
 
-**Automate the conversion of PDF exams and quizzes into interactive Google Forms.**
+**Turn your PDFs into Google Forms, instantly.**
 
-This tool extracts questions, options, and answer keys from PDF documents (even those requiring OCR) and programmatically creates a Google Form Quiz, saving hours of manual data entry.
+`gformify` is a personal project born out of a desire to help friends save time. It automates the tedious process of manually converting PDF exams and quizzes into interactive Google Forms.
 
-## Why is this useful?
+Whether you're a teacher, a student organizing study groups, or just someone who needs to digitize a quiz, this tool handles the heavy lifting so you can focus on what matters.
+
+## Key Features
 
 -   **OCR Support**: Extracts text from scanned PDFs and images using Tesseract.
 -   **Automated Parsing**: Intelligently identifies questions, multiple-choice options, and logic.
@@ -25,8 +27,8 @@ This tool extracts questions, options, and answer keys from PDF documents (even 
 
 1.  **Clone the repository**:
     ```bash
-    git clone https://github.com/gOps132/pdf-to-gforms.git
-    cd pdf-to-gforms
+    git clone https://github.com/yourusername/gformify.git
+    cd gformify
     ```
 
 2.  **Install dependencies**:
@@ -39,7 +41,7 @@ This tool extracts questions, options, and answer keys from PDF documents (even 
     -   Create a project in [Google Cloud Console](https://console.cloud.google.com/).
     -   Enable **Google Forms API** and **Google Drive API**.
     -   Create an **OAuth 2.0 Client ID** (Desktop App).
-    -   Download the JSON file and save it as `.secrets/client_secret_....json`.
+    -   Download the JSON file and save it as `.secrets/client_secret_...json` (update `.env` or pass path).
 
 ## Usage
 
@@ -105,7 +107,7 @@ src/
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome! This is a community-driven tool to help everyone save time.
 
 ## License
 

@@ -15,7 +15,7 @@ from src.core.cleaner import Cleaner
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="PDF to Quiz API")
+app = FastAPI(title="gformify API")
 
 class Option(BaseModel):
     value: str

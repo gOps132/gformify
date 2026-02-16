@@ -63,7 +63,7 @@ class PDFToFormPipeline:
         return form_url
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Convert PDF Exam to Google Form Quiz")
+    parser = argparse.ArgumentParser(description="gformify: Convert PDF Exam to Google Form Quiz")
     parser.add_argument("pdf_path", help="Path to the PDF file")
     parser.add_argument("--title", default="My PDF Quiz", help="Title of the Google Form")
     parser.add_argument("--credentials", help="Path to Google Cloud client secret (optional, auto-detected)")
