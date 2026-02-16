@@ -28,6 +28,13 @@ class Question(BaseModel):
     correct_answer: Optional[str] = None
     explanation: Optional[str] = None
 
+from src.core.exceptions import (
+    PDFReadingError, OCRPlatformError, AIProcessingError, 
+    EmptyQuizResultError, GoogleIntegrationError
+)
+
+# ... (rest of imports)
+
 @app.post("/convert", response_model=List[Question])
 async def convert_pdf(
     file: UploadFile = File(...),
@@ -47,7 +54,6 @@ async def convert_pdf(
         logger.info(f"Processing uploaded file: {file.filename}")
 
         # 1. Extract
-        # Note: We skip image extraction for now to keep API stateless/clean
         extractor = PDFExtractor(image_output_dir=None) 
         raw_text = extractor.extract_content(tmp_path)
         
@@ -60,12 +66,27 @@ async def convert_pdf(
             logger.info("Using Regex Parsing...")
             parser = QuizParser()
             data = parser.parse_text(raw_text)
+
+        if not data:
+            raise EmptyQuizResultError("No questions found in PDF.")
             
         return data
 
+    except PDFReadingError as e:
+        logger.error(f"Bad Request: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except (OCRPlatformError, GoogleIntegrationError) as e:
+        logger.error(f"Service Error: {e}")
+        raise HTTPException(status_code=502, detail=str(e))
+    except AIProcessingError as e:
+        logger.error(f"AI Error: {e}")
+        raise HTTPException(status_code=503, detail=str(e))
+    except EmptyQuizResultError as e:
+        logger.error(f"Unprocessable: {e}")
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
-        logger.error(f"Error processing PDF: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"Unexpected Error: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
     finally:
         if tmp_path and os.path.exists(tmp_path):
             os.remove(tmp_path)

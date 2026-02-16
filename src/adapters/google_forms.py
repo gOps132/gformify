@@ -45,6 +45,10 @@ class GoogleFormBuilder:
         
         return build("forms", "v1", credentials=creds)
 
+from src.core.exceptions import GoogleIntegrationError
+
+# ... (imports)
+
     def create_quiz(self, quiz_data: List[Dict], title: str = "Generated Quiz") -> str:
         """
         Creates a Google Form Quiz and returns the Edit URL.
@@ -52,18 +56,23 @@ class GoogleFormBuilder:
         if not quiz_data:
             raise ValueError("No quiz data provided")
 
-        # 1. Create Form
-        form_info = {"info": {"title": title, "documentTitle": title}}
-        form = self.service.forms().create(body=form_info).execute()
-        form_id = form["formId"]
-        
-        # 2. Convert to Quiz
-        self._update_to_quiz_mode(form_id)
-        
-        # 3. Add Questions
-        self._batch_add_questions(form_id, quiz_data)
-        
-        return f"https://docs.google.com/forms/d/{form_id}/edit"
+        try:
+            # 1. Create Form
+            form_info = {"info": {"title": title, "documentTitle": title}}
+            form = self.service.forms().create(body=form_info).execute()
+            form_id = form["formId"]
+            
+            # 2. Convert to Quiz
+            self._update_to_quiz_mode(form_id)
+            
+            # 3. Add Questions
+            self._batch_add_questions(form_id, quiz_data)
+            
+            return f"https://docs.google.com/forms/d/{form_id}/edit"
+            
+        except Exception as e:
+            logging.error(f"Google Forms API Error: {e}")
+            raise GoogleIntegrationError(f"Failed to create Google Form: {e}")
 
     def _update_to_quiz_mode(self, form_id: str):
         update = {

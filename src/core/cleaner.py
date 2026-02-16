@@ -3,6 +3,7 @@ import json
 import logging
 import google.generativeai as genai
 from typing import List, Dict
+from src.core.exceptions import AIProcessingError
 
 # PRISM: Senior Engineer Logic - Selecting Model based on User constraints
 # Choice: Gemini 2.5 Flash
@@ -100,7 +101,7 @@ class Cleaner:
                     
             except Exception as e:
                 logging.warning(f"Failed to parse Batch {i+1}: {e}")
-                continue
+                raise AIProcessingError(f"Gemini API Error on Batch {i+1}: {e}")
 
         return self._post_process_ids(all_questions)
 
