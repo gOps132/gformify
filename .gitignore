@@ -15,4 +15,8 @@ wheels/
 
 # Data
 data/output/
-token.json
+
+# Agent Artifacts
+.agent/
+.agent
+
