@@ -98,8 +98,18 @@ class GoogleFormBuilder:
         answer_key_idx = -1
         
         for i, opt in enumerate(q['options']):
-            api_options.append({"value": f"{opt['value']}. {opt['text']}"})
-            if q.get('correct_answer') == opt['value']:
+            val = opt['value'].strip()
+            txt = opt['text'].strip()
+            
+            # If value and text are same (un-numbered options like True/False), just show text
+            if val.lower() == txt.lower():
+                display_val = txt
+            else:
+                display_val = f"{val}. {txt}"
+
+            api_options.append({"value": display_val})
+            
+            if q.get('correct_answer') == val:
                 answer_key_idx = i
         
         # Feedback

@@ -10,6 +10,7 @@ This tool extracts questions, options, and answer keys from PDF documents (even 
 -   **Automated Parsing**: Intelligently identifies questions, multiple-choice options, and logic.
 -   **Quiz Mode**: Automatically marks correct answers and adds feedback/explanations for grading.
 -   **Bulk Processing**: Handles dozens of questions in seconds.
+-   **Modular Design**: Use it as a CLI tool, a Python library, or a REST API.
 
 ## Getting Started
 
@@ -39,40 +40,61 @@ This tool extracts questions, options, and answer keys from PDF documents (even 
     -   Enable **Google Forms API** and **Google Drive API**.
     -   Create an **OAuth 2.0 Client ID** (Desktop App).
     -   Download the JSON file and save it as `.secrets/client_secret_....json`.
-    -   *Note: You may need to update the `CREDENTIALS_FILE` path in `src/create_form.py` to match your filename.*
 
 ## Usage
 
-### 1. Unified Command (Recommended)
-Run the full pipeline in one go:
+### 1. Command Line Interface (CLI)
+Run the full pipeline to convert a PDF directly to a Google Form:
 
 ```bash
-uv run -m src.api data/input/mock_exam.pdf "My Quiz Title"
+uv run -m src.cli data/input/mock_exam.pdf --title "My Quiz Title"
 ```
 
-### 2. Modular Usage (Python API)
-You can also use the classes directly in your own scripts:
+### 2. REST API Service
+Start the local API server to upload PDFs programmatically:
+
+1.  **Install API dependencies**:
+    ```bash
+    uv add fastapi uvicorn python-multipart
+    ```
+2.  **Start the server**:
+    ```bash
+    uv run uvicorn src.api.main:app --reload
+    ```
+3.  **Open API Docs**:
+    Go to [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) to test the endpoint.
+
+### 3. Python Library
+You can import the core modules in your own scripts:
 
 ```python
-from src.api import PDFToFormPipeline
+from src.core.extractor import PDFExtractor
+from src.core.parser import QuizParser
 
-pipeline = PDFToFormPipeline(".secrets/client_secret.json")
-form_url = pipeline.run("data/input/mock_exam.pdf", "My Quiz")
-print(f"Form created: {form_url}")
+extractor = PDFExtractor()
+raw_text = extractor.extract_content("exam.pdf")
+
+parser = QuizParser()
+quiz_data = parser.parse_text(raw_text)
+print(quiz_data)
 ```
 
 ## Project Structure
 
 ```
-├── src/
-│   ├── api.py           # Main entry point and orchestration
-│   ├── extraction.py    # PDF extraction logic (PyMuPDF + Tesseract)
-│   ├── parsing.py       # Validates and structures text into Quiz objects
-│   └── forms.py         # Google Forms API interaction
-├── data/
-│   ├── input/           # Input PDFs
-│   └── output/          # Intermediate files (images, txt, json)
-└── .secrets/            # API Credentials (gitignored)
+src/
+├── core/                  # Pure Logic (No CLI/API dependencies)
+│   ├── extractor.py       # PDF & OCR Handling
+│   ├── parser.py          # Regex Parsing Logic
+│   └── cleaner.py         # AI Cleaning Logic
+│
+├── adapters/              # External Integrations
+│   └── google_forms.py    # Google Forms API Wrapper
+│
+├── api/                   # Web Service
+│   └── main.py            # FastAPI Application
+│
+└── cli.py                 # Command Line Interface (Entry Point)
 ```
 
 ## Contributing
