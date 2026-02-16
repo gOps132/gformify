@@ -2,6 +2,7 @@ import os
 import json
 import logging
 from typing import List, Dict
+from src.core.exceptions import GoogleIntegrationError
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -44,10 +45,6 @@ class GoogleFormBuilder:
                 token.write(creds.to_json())
         
         return build("forms", "v1", credentials=creds)
-
-from src.core.exceptions import GoogleIntegrationError
-
-# ... (imports)
 
     def create_quiz(self, quiz_data: List[Dict], title: str = "Generated Quiz") -> str:
         """

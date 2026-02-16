@@ -4,6 +4,7 @@ import logging
 import google.generativeai as genai
 from typing import List, Dict
 from src.core.exceptions import AIProcessingError
+import concurrent.futures
 
 # PRISM: Senior Engineer Logic - Selecting Model based on User constraints
 # Choice: Gemini 2.5 Flash
@@ -23,6 +24,58 @@ class Cleaner:
         
         genai.configure(api_key=self.api_key)
         self.model = genai.GenerativeModel(MODEL_NAME)
+
+
+
+    def _process_batch(self, batch_data) -> List[Dict]:
+        """
+        Helper to process a single batch.
+        batch_data is a tuple (index, text)
+        """
+        i, chunk_text = batch_data
+        logging.info(f"Processing Batch {i+1} (Size: {len(chunk_text)} chars)...")
+        
+        prompt = f"""
+            You are an expert exam digitizer. 
+            Your task is to extract multiple-choice questions from messy OCR text into structured JSON.
+
+            ### CRITICAL LAYOUT INFO
+            - The text structure is often: **[Answer/Explanation for Q(N)]** followed by **[Question Q(N) Text]**.
+            - OR it might be **[Question Q(N)]** followed by **[Answer/Explanation]**.
+            - You must intelligently identify the `question` text vs the `explanation`.
+            - **Do NOT** include the "Explanation" or "The correct answer is..." text inside the `question` field.
+            - **Do NOT** include the "Page X" markers in any field.
+
+            ### Extraction Rules
+            1. **Identify Questions**: Look for patterns like "1. ", "2. ", etc.
+            2. **Clean Question Text**: 
+               - Remove any preceding "Explanation" or "Correct Answer" text.
+               - Remove any "Page X" headers.
+            3. **Extract Options**:
+               - Options often start with "A.", "B.", "C.", "D.".
+               - If options have (True)/(False) or (Correct)/(Incorrect) appended, **REMOVE** that meta-text from the `text` field.
+               - Example: "A. Option Text (Correct)" -> value="A", text="Option Text".
+            4. **Extract Logic**:
+               - `correct_answer`: Extract from lines like "The correct answer is A".
+               - `explanation`: Extract the detailed explanation text.
+            5. **Output JSON**:
+               - Return a generic array of objects.
+               - Keys: `id` (integer), `question` (string), `options` (array of {{value, text}}), `correct_answer` (string or null), `explanation` (string).
+
+            ### Raw OCR Content
+            {chunk_text}
+            """
+            
+        try:
+            response = self.model.generate_content(prompt)
+            text = response.text.replace("```json", "").replace("```", "").strip()
+            if not text: return []
+            
+            return json.loads(text)
+                
+        except Exception as e:
+            logging.warning(f"Failed to parse Batch {i+1}: {e}")
+            raise AIProcessingError(f"Gemini API Error on Batch {i+1}: {e}")
 
     def clean_and_parse(self, raw_text: str) -> List[Dict]:
         """
@@ -56,52 +109,22 @@ class Cleaner:
         
         all_questions = []
 
-        for i, chunk_text in enumerate(batches):
-            logging.info(f"Processing Batch {i+1}/{len(batches)} (Size: {len(chunk_text)} chars)...")
-            
-            prompt = f"""
-            You are an expert exam digitizer. 
-            Your task is to extract multiple-choice questions from messy OCR text into structured JSON.
+        # Prepare batch data with indices for processing
+        batch_tasks = list(enumerate(batches))
 
-            ### CRITICAL LAYOUT INFO
-            - The text structure is often: **[Answer/Explanation for Q(N)]** followed by **[Question Q(N) Text]**.
-            - OR it might be **[Question Q(N)]** followed by **[Answer/Explanation]**.
-            - You must intelligently identify the `question` text vs the `explanation`.
-            - **Do NOT** include the "Explanation" or "The correct answer is..." text inside the `question` field.
-            - **Do NOT** include the "Page X" markers in any field.
-
-            ### Extraction Rules
-            1. **Identify Questions**: Look for patterns like "1. ", "2. ", etc.
-            2. **Clean Question Text**: 
-               - Remove any preceding "Explanation" or "Correct Answer" text.
-               - Remove any "Page X" headers.
-            3. **Extract Options**:
-               - Options often start with "A.", "B.", "C.", "D.".
-               - If options have (True)/(False) or (Correct)/(Incorrect) appended, **REMOVE** that meta-text from the `text` field.
-               - Example: "A. Option Text (Correct)" -> value="A", text="Option Text".
-            4. **Extract Logic**:
-               - `correct_answer`: Extract from lines like "The correct answer is A".
-               - `explanation`: Extract the detailed explanation text.
-            5. **Output JSON**:
-               - Return a generic array of objects.
-               - Keys: `id` (integer), `question` (string), `options` (array of {{value, text}}), `correct_answer` (string or null), `explanation` (string).
-
-            ### Raw OCR Content
-            {chunk_text}
-            """
+        # Use ThreadPoolExecutor for I/O-bound API calls
+        # Limit to 5 workers to respect RPM limits
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+            # Map returns results in order
+            results = executor.map(self._process_batch, batch_tasks)
             
             try:
-                response = self.model.generate_content(prompt)
-                text = response.text.replace("```json", "").replace("```", "").strip()
-                if not text: continue
-                
-                batch_questions = json.loads(text)
-                for q in batch_questions:
-                    all_questions.append(q)
-                    
+                for batch_qs in results:
+                    all_questions.extend(batch_qs)
             except Exception as e:
-                logging.warning(f"Failed to parse Batch {i+1}: {e}")
-                raise AIProcessingError(f"Gemini API Error on Batch {i+1}: {e}")
+                # If any batch fails, the whole pipeline should probably fail 
+                # (or we could continue partials, but let's stick to strict error handling for now)
+                raise
 
         return self._post_process_ids(all_questions)
 
