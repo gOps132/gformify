@@ -17,7 +17,7 @@ SCOPES = [
 ]
 
 class GoogleFormBuilder:
-    def __init__(self, credentials_file: str = None, token_file: str = "token.json"):
+    def __init__(self, credentials_file: str = None, token_file: str = ".secrets/token.json"):
         self.credentials_file = credentials_file or self._find_credentials()
         self.token_file = token_file
         self.service = self._authenticate()
