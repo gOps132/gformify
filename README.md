@@ -25,7 +25,7 @@ This tool extracts questions, options, and answer keys from PDF documents (even 
 
 1.  **Clone the repository**:
     ```bash
-    git clone https://github.com/yourusername/pdf-to-gforms.git
+    git clone https://github.com/gOps132/pdf-to-gforms.git
     cd pdf-to-gforms
     ```
 
@@ -63,6 +63,12 @@ Start the local API server to upload PDFs programmatically:
     ```
 3.  **Open API Docs**:
     Go to [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) to test the endpoint.
+
+    **Error Responses:**
+    -   `400 Bad Request`: Corrupt or unreadable PDF.
+    -   `422 Unprocessable Entity`: Valid PDF but zero questions found.
+    -   `502 Bad Gateway`: Output integration failed (e.g., Google Forms API).
+    -   `503 Service Unavailable`: AI Processing failed (e.g., Rate limit, Content Safety).
 
 ### 3. Python Library
 You can import the core modules in your own scripts:
